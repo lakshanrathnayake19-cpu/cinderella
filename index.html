@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cinderella | Event Management System</title>
+    <style>
+        :root {
+            /* Neon Palette */
+            --neon-purple: #a855f7;
+            --neon-blue: #3b82f6;
+            --neon-cyan: #06b6d4;
+            --neon-green: #10b981;
+            --neon-red: #ef4444;
+            
+            /* Backgrounds */
+            --bg-dark: #0f172a;
+            --bg-card: rgba(30, 41, 59, 0.6);
+            --bg-card-hover: rgba(51, 65, 85, 0.8);
+            --bg-modal: rgba(15, 23, 42, 0.95);
+
+            /* Text */
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+
+            /* Effects */
+            --glow-purple: 0 0 15px rgba(168, 85, 247, 0.4);
+            --glow-cyan: 0 0 15px rgba(6, 182, 212, 0.4);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.1);
+            --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* --- Background Animation --- */
+        .ambient-light {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: float 20s infinite ease-in-out;
+        }
+        .orb-1 { width: 300px; height: 300px; background: var(--neon-purple); top: -50px; left: -50px; animation-delay: 0s; }
+        .orb-2 { width: 400px; height: 400px; background: var(--neon-blue); bottom: -100px; right: -100px; animation-delay: -5s; }
+        .orb-3 { width: 200px; height: 200px; background: var(--neon-cyan); top: 40%; left: 40%; animation-delay: -10s; }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            33% { transform: translate(30px, -50px); }
+            66% { transform: translate(-20px, 20px); }
+        }
+
+        /* --- Animations --- */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes glowPulse { 0% { box-shadow: 0 0 5px var(--neon-cyan); } 50% { box-shadow: 0 0 20px var(--neon-cyan); } 100% { box-shadow: 0 0 5px var(--neon-cyan); } }
+
+        /* --- Layout --- */
+        header {
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: var(--glass-border);
+            backdrop-filter: blur(15px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(15, 23, 42, 0.8);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+            cursor: pointer;
+        }
+
+        .controls { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; flex: 1; justify-content: flex-end; }
+
+        /* --- Inputs & Buttons --- */
+        input, select, textarea {
+            background: rgba(0, 0, 0, 0.3);
+            border: var(--glass-border);
+            color: var(--text-main);
+            padding: 0.6rem 0.8rem;
+            border-radius: 8px;
+            font-family: inherit;
+            transition: 0.3s;
+            font-size: 0.9rem;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: var(--glow-cyan);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            border: none;
+            color: white;
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5); }
+        .btn:active { transform: scale(0.98); }
+        
+        .btn-secondary { background: transparent; border: 1px solid var(--neon-purple); box-shadow: none; color: var(--neon-purple); }
+        .btn-secondary:hover { background: rgba(168, 85, 247, 0.1); color: white; }
+        
+        .btn-danger { background: rgba(239, 68, 68, 0.2); color: var(--neon-red); border: 1px solid var(--neon-red); box-shadow: none; }
+        .btn-danger:hover { background: var(--neon-red); color: white; }
+        
+        .btn-upload { background: rgba(6, 182, 212, 0.2); color: var(--neon-cyan); border: 1px solid var(--neon-cyan); width: 100%; justify-content: center; margin-top: 0.5rem;}
+        .btn-upload:hover { background: rgba(6, 182, 212, 0.3); box-shadow: var(--glow-cyan); }
+
+        /* --- Main Content --- */
+        main { flex: 1; padding: 1.5rem; max-width: 1400px; margin: 0 auto; width: 100%; }
+
+        .view-section { display: none; animation: fadeIn 0.4s ease-out; }
+        .view-section.active { display: block; }
+
+        /* --- Calendar View --- */
+        .calendar-header { display: flex; justify-content: space-between; margin-bottom: 1.5rem; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 0.5rem;
+        }
+
+        .day-card {
+            background: var(--bg-card);
+            border: var(--glass-border);
+            border-radius: 8px;
+            padding: 0.8rem 0.2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+            position: relative;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .day-card:hover { background: var(--bg-card-hover); border-color: var(--neon-cyan); }
+        .day-card.selected { background: rgba(6, 182, 212, 0.15); border-color: var(--neon-cyan); }
+        .day-card.has-event::after {
+            content: ''; width: 6px; height: 6px; background: var(--neon-purple); border-radius: 50%; 
+            margin-top: 5px; box-shadow: 0 0 8px var(--neon-purple);
+        }
+        .day-number { font-size: 1.1rem; font-weight: bold; }
+        .day-meta { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+
+        /* --- List View (Specific Date) --- */
+        .appointment-list { display: flex; flex-direction: column; gap: 1rem; }
+        
+        .apt-card {
+            background: var(--bg-card);
+            border: var(--glass-border);
+            border-radius: 12px;
+            padding: 1.2rem;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 1rem;
+            transition: 0.3s;
+            position: relative;
+        }
+        
+        .apt-card:hover { transform: translateY(-2px); border-color: var(--neon-blue); background: var(--bg-card-hover); }
+        
+        .apt-card.status-selected {
+            border: 1px solid var(--neon-cyan);
+            box-shadow: var(--glow-cyan);
+            animation: glowPulse 3s infinite;
+        }
+        .apt-card.status-selected::before {
+            content: 'SELECTED';
+            position: absolute; top: -1px; right: 10px;
+            background: var(--neon-cyan); color: #000;
+            font-size: 0.7rem; font-weight: bold; padding: 2px 8px;
+            border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;
+        }
+
+        .apt-content { display: flex; flex-direction: column; gap: 0.5rem; }
+        .apt-header { display: flex; align-items: center; gap: 1rem; }
+        .apt-customer { font-size: 1.1rem; font-weight: bold; color: var(--neon-cyan); cursor: pointer; text-decoration: underline; text-decoration-color: transparent; transition: 0.3s; }
+        .apt-customer:hover { text-decoration-color: var(--neon-cyan); }
+        .apt-date { font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+        .apt-details { font-size: 0.95rem; line-height: 1.4; color: #cbd5e1; }
+        
+        .apt-actions { 
+            display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 0.5rem;
+        }
+
+        .status-badge { font-size: 0.75rem; padding: 4px 8px; border-radius: 4px; text-transform: uppercase; font-weight: bold; white-space: nowrap;}
+        .status-pending { background: rgba(255, 255, 255, 0.1); color: var(--text-muted); }
+        .status-selected { background: rgba(6, 182, 212, 0.2); color: var(--neon-cyan); border: 1px solid var(--neon-cyan); }
+
+        /* --- Modals --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 1000; opacity: 0; pointer-events: none; transition: 0.3s;
+            padding: 1rem;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+        .modal {
+            background: var(--bg-modal);
+            border: var(--glass-border);
+            border-radius: 16px;
+            width: 100%; max-width: 500px;
+            padding: 2rem;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            transform: scale(0.9); transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-height: 90vh; overflow-y: auto;
+        }
+        .modal-overlay.open .modal { transform: scale(1); }
+
+        .modal h2 { margin-bottom: 1.5rem; color: var(--neon-purple); border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
+
+        .form-group { margin-bottom: 1.2rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-muted); }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; }
+
+        /* Gallery in Modal */
+        .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.5rem; }
+        .gallery-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); cursor: zoom-in; transition: 0.3s; }
+        .gallery-img:hover { border-color: var(--neon-cyan); transform: scale(1.05); z-index: 2; }
+
+        /* --- Toast Notification --- */
+        #toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; flex-direction: column; gap: 10px; width: 90%; max-width: 400px; pointer-events: none;}
+        .toast {
+            background: rgba(15, 23, 42, 0.9); border-left: 4px solid var(--neon-purple);
+            color: white; padding: 1rem; border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s; display: flex; align-items: center; gap: 10px;
+            backdrop-filter: blur(10px); pointer-events: all;
+        }
+        .toast.success { border-color: var(--neon-green); }
+        .toast.error { border-color: var(--neon-red); }
+
+        /* --- Responsive Tweaks --- */
+        @media (max-width: 768px) {
+            .brand { font-size: 1.2rem; }
+            .controls { width: 100%; justify-content: space-between; margin-top: 0.5rem; }
+            .btn span { display: none; } 
+            .btn { padding: 0.6rem; font-size: 0.8rem; }
+            
+            .day-number { font-size: 1rem; }
+            .day-card { min-height: 60px; }
+            
+            .apt-card { grid-template-columns: 1fr; }
+            .apt-actions { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid rgba(255,255,255,0.05); width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Animation -->
+    <div class="ambient-light">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <header>
+        <div class="brand" onclick="app.showCalendar()">CINDERELLA</div>
+        <div class="controls">
+            <input type="date" id="globalDateSearch" min="2026-01-01" max="2028-12-31">
+            <button class="btn" id="btnSearchDate">🔍</button>
+            <button class="btn" id="btnToday">Today</button>
+            <button class="btn" id="btnCreateAppt">+ New</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- View 1: Calendar (Month Grid) -->
+        <section id="view-calendar" class="view-section active">
+            <div class="calendar-header">
+                <h2 id="calendarTitle">January 2026</h2>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-secondary" id="prevMonth">&lt;</button>
+                    <button class="btn btn-secondary" id="nextMonth">&gt;</button>
+                </div>
+            </div>
+            <div id="calendarGrid" class="calendar-grid">
+                <!-- Days injected via JS -->
+            </div>
+        </section>
+
+        <!-- View 2: Appointment List (Specific Date) -->
+        <section id="view-list" class="view-section">
+            <div class="calendar-header">
+                <div>
+                    <h2 id="listTitle">Appointments</h2>
+                    <p id="listSubtitle" style="color: var(--text-muted);">Showing results for specific date</p>
+                </div>
+                <button class="btn btn-secondary" id="backToCalendar">Back to Calendar</button>
+            </div>
+            <div id="appointmentList" class="appointment-list">
+                <!-- Cards injected via JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal: Create Appointment -->
+    <div class="modal-overlay" id="modalCreate">
+        <div class="modal">
+            <h2>New Appointment</h2>
+            <form id="formCreate">
+                <div class="form-group">
+                    <label>Customer Name</label>
+                    <input type="text" id="cName" required placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="tel" id="cPhone" required placeholder="+1 234 567 8900" pattern="[0-9\+\-\s]{7,15}">
+                </div>
+                <div class="form-group">
+                    <label>Appointment Date</label>
+                    <input type="date" id="cDate" required min="2026-01-01" max="2028-12-31">
+                </div>
+                <div class="form-group">
+                    <label>Event Details</label>
+                    <textarea id="cDetails" rows="3" placeholder="Wedding, Party, etc..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Upload Images (Bills, Documents)</label>
+                    <input type="file" id="cImages" multiple accept="image/*">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-secondary close-modal">Cancel</button>
+                    <button type="submit" class="btn">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: View Appointment (Card View) -->
+    <div class="modal-overlay" id="modalView">
+        <div class="modal">
+            <h2 id="vCustomerName">Customer Name</h2>
+            <div class="form-group">
+                <label>Phone</label>
+                <div id="vPhone" style="color: var(--neon-cyan);"></div>
+            </div>
+            <div class="form-group">
+                <label>Date</label>
+                <div id="vDate"></div>
+            </div>
+            <div class="form-group">
+                <label>Status</label>
+                <div id="vStatus" class="status-badge"></div>
+            </div>
+            <div class="form-group">
+                <label>Event Details</label>
+                <div id="vDetails" style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px;"></div>
+            </div>
+            <div class="form-group">
+                <label style="display:flex; justify-content:space-between; align-items:center;">
+                    Attachments 
+                    <button type="button" class="btn btn-upload" onclick="document.getElementById('vAddImageInput').click()">
+                        + Add Bill/Image
+                    </button>
+                    <input type="file" id="vAddImageInput" hidden accept="image/*">
+                </label>
+                <div id="vGallery" class="gallery-grid"></div>
+                <div id="vNoImages" style="font-size: 0.8rem; color: var(--text-muted); margin-top:5px;">No images uploaded.</div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; margin-top: 1.5rem;">
+                <button type="button" class="btn close-modal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script>
+        /**
+         * ------------------------------------------------------------------
+         * MOCK BACKEND & STATE MANAGEMENT
+         * ------------------------------------------------------------------
+         */
+        
+        const STORE_KEY = 'cinderella_appointments_v2';
+        
+        // Initial State
+        let state = {
+            appointments: [],
+            currentDate: new Date(),
+            selectedDate: null 
+        };
+
+        // --- Database Helpers ---
+        function loadData() {
+            const raw = localStorage.getItem(STORE_KEY);
+            if (raw) {
+                try {
+                    state.appointments = JSON.parse(raw);
+                } catch(e) { console.error("Data corruption"); }
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORE_KEY, JSON.stringify(state.appointments));
+            } catch (e) {
+                showToast('Storage full! Could not save image.', 'error');
+            }
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        // --- Image Handling ---
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        /**
+         * ------------------------------------------------------------------
+         * BUSINESS LOGIC (UPDATED)
+         * ------------------------------------------------------------------
+         */
+
+        // Create Appointment
+        async function createAppointment(data) {
+            if (!data.name || !data.phone || !data.date) return false;
+            
+            const newAppt = {
+                id: generateId(),
+                name: data.name,
+                phone: data.phone,
+                date: data.date,
+                details: data.details,
+                images: data.images || [],
+                status: 'PENDING',
+                timestamp: Date.now()
+            };
+
+            state.appointments.push(newAppt);
+            saveData();
+            showToast('Appointment created successfully!', 'success');
+            return true;
+        }
+
+        // Add Image to Existing Appointment
+        async function addImageToAppointment(apptId, file) {
+            const appt = state.appointments.find(a => a.id === apptId);
+            if (!appt) return false;
+
+            try {
+                const base64 = await readFileAsBase64(file);
+                appt.images.push(base64);
+                saveData();
+                return true;
+            } catch (e) {
+                console.error(e);
+                return false;
+            }
+        }
+
+        // UPDATE STATUS LOGIC - FIXED
+        function updateStatus(id) {
+            // 1. Find the target appointment
+            const targetAppt = state.appointments.find(a => a.id === id);
+            if (!targetAppt) return;
+
+            // If already selected, nothing to do
+            if (targetAppt.status === 'SELECTED') return;
+
+            const targetDate = targetAppt.date;
+
+            // 2. Logic: 
+            //    - Keep the target appointment (change to SELECTED)
+            //    - Keep all other appointments UNLESS they are on the same date AND are PENDING
+            
+            // Filter the list
+            const initialLength = state.appointments.length;
+            
+            state.appointments = state.appointments.map(appt => {
+                // Update the target to Selected
+                if (appt.id === id) {
+                    return { ...appt, status: 'SELECTED' };
+                }
+                return appt;
+            }).filter(appt => {
+                // Remove if: (Not the target) AND (Same Date) AND (Pending)
+                if (appt.id !== id && appt.date === targetDate && appt.status === 'PENDING') {
+                    return false; // Delete this one
+                }
+                return true; // Keep this one
+            });
+
+            const deletedCount = initialLength - state.appointments.length;
+
+            saveData();
+            
+            // 3. User Feedback
+            if (deletedCount > 0) {
+                showToast(`Booking Confirmed! Removed ${deletedCount} other pending request(s).`, 'success');
+            } else {
+                showToast('Booking Confirmed.', 'success');
+            }
+
+            // 4. Refresh UI
+            if (state.selectedDate) {
+                app.renderAppointmentList(state.selectedDate);
+            } else {
+                app.renderCalendar();
+            }
+        }
+
+        // Get Appointments by Date
+        function getAppointmentsByDate(dateStr) {
+            return state.appointments
+                .filter(a => a.date === dateStr)
+                .sort((a, b) => a.name.localeCompare(b.name));
+        }
+
+        /**
+         * ------------------------------------------------------------------
+         * UI CONTROLLERS
+         * ------------------------------------------------------------------
+         */
+
+        const app = {
+            // Elements
+            els: {
+                viewCalendar: document.getElementById('view-calendar'),
+                viewList: document.getElementById('view-list'),
+                calendarGrid: document.getElementById('calendarGrid'),
+                calendarTitle: document.getElementById('calendarTitle'),
+                appointmentList: document.getElementById('appointmentList'),
+                listTitle: document.getElementById('listTitle'),
+                listSubtitle: document.getElementById('listSubtitle'),
+                modalCreate: document.getElementById('modalCreate'),
+                modalView: document.getElementById('modalView'),
+                formCreate: document.getElementById('formCreate'),
+                inputSearch: document.getElementById('globalDateSearch'),
+                vAddImageInput: document.getElementById('vAddImageInput'),
+                
+                // Buttons
+                btnSearch: document.getElementById('btnSearchDate'),
+                btnToday: document.getElementById('btnToday'),
+                btnCreate: document.getElementById('btnCreateAppt'),
+                btnBack: document.getElementById('backToCalendar'),
+                btnPrevMonth: document.getElementById('prevMonth'),
+                btnNextMonth: document.getElementById('nextMonth'),
+                btnsCloseModal: document.querySelectorAll('.close-modal')
+            },
+
+            // State variable to track which appointment is currently being viewed
+            currentViewingId: null,
+
+            init: function() {
+                loadData();
+                this.setupListeners();
+                this.renderCalendar();
+            },
+
+            setupListeners: function() {
+                const e = this.els;
+
+                // Navigation
+                e.btnPrevMonth.onclick = () => {
+                    state.currentDate.setMonth(state.currentDate.getMonth() - 1);
+                    this.renderCalendar();
+                };
+                e.btnNextMonth.onclick = () => {
+                    state.currentDate.setMonth(state.currentDate.getMonth() + 1);
+                    this.renderCalendar();
+                };
+                e.btnToday.onclick = () => {
+                    state.currentDate = new Date();
+                    this.renderCalendar();
+                };
+                e.btnBack.onclick = () => this.showCalendar();
+                
+                // Search
+                e.btnSearch.onclick = () => {
+                    const val = e.inputSearch.value;
+                    if (!val) return showToast('Please select a date first.', 'error');
+                    this.showList(val);
+                };
+
+                // Modals
+                e.btnCreate.onclick = () => {
+                    if (state.selectedDate) document.getElementById('cDate').value = state.selectedDate;
+                    this.openModal(e.modalCreate);
+                };
+                
+                e.btnsCloseModal.forEach(btn => {
+                    btn.onclick = () => {
+                        this.closeModal(e.modalCreate);
+                        this.closeModal(e.modalView);
+                    };
+                });
+
+                // Forms
+                e.formCreate.addEventListener('submit', (evt) => this.handleCreateSubmit(evt));
+
+                // New Feature: Add Image Input Change
+                e.vAddImageInput.addEventListener('change', (evt) => this.handleAddImage(evt));
+            },
+
+            // --- Navigation Logic ---
+            showCalendar: function() {
+                state.selectedDate = null;
+                this.els.viewList.classList.remove('active');
+                this.els.viewCalendar.classList.add('active');
+                this.renderCalendar();
+            },
+
+            showList: function(dateStr) {
+                state.selectedDate = dateStr;
+                this.els.viewCalendar.classList.remove('active');
+                this.els.viewList.classList.add('active');
+                this.renderAppointmentList(dateStr);
+            },
+
+            openModal: function(modal) { modal.classList.add('open'); },
+            closeModal: function(modal) { modal.classList.remove('open'); },
+
+            // --- Rendering ---
+            renderCalendar: function() {
+                const y = state.currentDate.getFullYear();
+                const m = state.currentDate.getMonth();
+                
+                // Update Title
+                const monthName = state.currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                this.els.calendarTitle.innerText = monthName;
+
+                // Calculate Grid
+                const firstDay = new Date(y, m, 1).getDay(); 
+                const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+                this.els.calendarGrid.innerHTML = '';
+
+                // Empty slots for previous month
+                for (let i = 0; i < firstDay; i++) {
+                    const empty = document.createElement('div');
+                    this.els.calendarGrid.appendChild(empty);
+                }
+
+                // Days
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                    
+                    // Count appointments
+                    const count = state.appointments.filter(a => a.date === dateStr).length;
+                    
+                    const el = document.createElement('div');
+                    el.className = 'day-card';
+                    if (count > 0) el.classList.add('has-event');
+                    
+                    el.innerHTML = `
+                        <div class="day-number">${d}</div>
+                        <div class="day-meta">${count} events</div>
+                    `;
+                    
+                    el.onclick = () => this.showList(dateStr);
+                    this.els.calendarGrid.appendChild(el);
+                }
+            },
+
+            renderAppointmentList: function(dateStr) {
+                const appts = getAppointmentsByDate(dateStr);
+                const dateObj = new Date(dateStr);
+                this.els.listTitle.innerText = dateObj.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+                this.els.listSubtitle.innerText = `${appts.length} Appointment(s) Found`;
+
+                this.els.appointmentList.innerHTML = '';
+
+                if (appts.length === 0) {
+                    this.els.appointmentList.innerHTML = `<div style="text-align:center; padding: 2rem; color: var(--text-muted);">No appointments for this date.</div>`;
+                    return;
+                }
+
+                appts.forEach(appt => {
+                    const isSelected = appt.status === 'SELECTED';
+                    
+                    const card = document.createElement('div');
+                    card.className = `apt-card status-${appt.status.toLowerCase()}`;
+                    
+                    card.innerHTML = `
+                        <div class="apt-content">
+                            <div class="apt-header">
+                                <div class="apt-customer" onclick="app.openViewModal('${appt.id}')">${appt.name}</div>
+                                <span class="status-badge status-${appt.status.toLowerCase()}">${appt.status}</span>
+                            </div>
+                            <div class="apt-date">📞 ${appt.phone}</div>
+                            <div class="apt-details">${appt.details}</div>
+                        </div>
+                        <div class="apt-actions">
+                            <div style="font-size: 0.8rem; color: var(--text-muted); text-align:right;">
+                                ${appt.images.length} Image(s)
+                            </div>
+                            ${!isSelected ? 
+                                `<button class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="app.confirmSelection('${appt.id}')">Select</button>` 
+                                : `<span style="color: var(--neon-cyan); font-weight: bold; font-size: 0.8rem;">Confirmed</span>`
+                            }
+                        </div>
+                    `;
+                    this.els.appointmentList.appendChild(card);
+                });
+            },
+
+            // --- Logic Handlers ---
+
+            handleCreateSubmit: async function(e) {
+                e.preventDefault();
+                
+                const name = document.getElementById('cName').value;
+                const phone = document.getElementById('cPhone').value;
+                const date = document.getElementById('cDate').value;
+                const details = document.getElementById('cDetails').value;
+                const files = document.getElementById('cImages').files;
+
+                // Handle Images
+                const images = [];
+                if (files) {
+                    for (let i = 0; i < files.length; i++) {
+                        try {
+                            const base64 = await readFileAsBase64(files[i]);
+                            images.push(base64);
+                        } catch (err) {
+                            console.error("Image read error", err);
+                        }
+                    }
+                }
+
+                const success = await createAppointment({ name, phone, date, details, images });
+                if (success) {
+                    this.closeModal(this.els.modalCreate);
+                    this.els.formCreate.reset();
+                    if (state.selectedDate && state.selectedDate === date) {
+                        this.renderAppointmentList(date);
+                    } else {
+                        this.renderCalendar();
+                    }
+                }
+            },
+
+            handleAddImage: async function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                showToast('Uploading image...', 'success');
+                const success = await addImageToAppointment(this.currentViewingId, file);
+                
+                if (success) {
+                    showToast('Image added to appointment!', 'success');
+                    const appt = state.appointments.find(a => a.id === this.currentViewingId);
+                    this.renderGallery(appt);
+                } else {
+                    showToast('Failed to add image.', 'error');
+                }
+                
+                e.target.value = '';
+            },
+
+            confirmSelection: function(id) {
+                if(confirm("Are you sure you want to SELECT this appointment? This will DELETE all other pending appointments for this date.")) {
+                    updateStatus(id);
+                }
+            },
+
+            // --- View Modal Logic ---
+            openViewModal: function(id) {
+                this.currentViewingId = id;
+                const appt = state.appointments.find(a => a.id === id);
+                if (!appt) return;
+
+                document.getElementById('vCustomerName').innerText = appt.name;
+                document.getElementById('vPhone').innerText = appt.phone;
+                document.getElementById('vDate').innerText = new Date(appt.date).toDateString();
+                document.getElementById('vDetails').innerText = appt.details;
+                
+                const statusEl = document.getElementById('vStatus');
+                statusEl.innerText = appt.status;
+                statusEl.className = `status-badge status-${appt.status.toLowerCase()}`;
+
+                this.renderGallery(appt);
+
+                this.openModal(this.els.modalView);
+            },
+
+            renderGallery: function(appt) {
+                const gallery = document.getElementById('vGallery');
+                gallery.innerHTML = '';
+                
+                if (appt.images && appt.images.length > 0) {
+                    document.getElementById('vNoImages').style.display = 'none';
+                    appt.images.forEach(imgSrc => {
+                        const img = document.createElement('img');
+                        img.src = imgSrc;
+                        img.className = 'gallery-img';
+                        img.onclick = () => {
+                            const w = window.open("");
+                            w.document.write(`<img src="${imgSrc}" style="max-width:100%">`);
+                        };
+                        gallery.appendChild(img);
+                    });
+                } else {
+                    document.getElementById('vNoImages').style.display = 'block';
+                }
+            }
+        };
+
+        // --- Toast Notification System ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            let icon = type === 'success' ? '✅' : '⚠️';
+            toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+
+    </script>
+</body>
+</html>
